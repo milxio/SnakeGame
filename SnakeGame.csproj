@@ -85,6 +85,8 @@
     </ApplicationDefinition>
     <Compile Include="Models\CellType.cs" />
     <Compile Include="Models\MoveDerection.cs" />
+    <Compile Include="Models\Snake.cs" />
+    <Compile Include="ViewModels\CellVM.cs" />
     <Compile Include="ViewModels\MainWndVM.cs" />
     <Page Include="MainWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
