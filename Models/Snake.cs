@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -12,10 +13,10 @@ namespace SnakeGame.Models
         public Queue<CellVM> SnakeCells { get; } = new Queue<CellVM>();
         private List<List<CellVM>> _allCells;
         private CellVM _start;
-
-        public Snake(List<List<CellVM>> allCells, CellVM start)
+        private Action _generateFood;
+        public Snake(List<List<CellVM>> allCells, CellVM start, Action generateFood)
         {
-            
+            _generateFood = generateFood;
             _start = start;
             _allCells = allCells;
             _start.CellType = CellType.Snake;
@@ -23,9 +24,21 @@ namespace SnakeGame.Models
 
         }
 
+        public void Restart ()
+        {
+            foreach (var cell in SnakeCells)
+            {
+                cell.CellType = CellType.None;
+            }
+            SnakeCells.Clear();
+            _start.CellType = CellType.Snake;
+            SnakeCells.Enqueue(_start);
+        }
+
+
         public void Move (MoveDerection direction)
         {
-            var leaderCell = SnakeCells.Peek();
+            var leaderCell = SnakeCells.Last();
 
             int nextRow = leaderCell.Row;
             int nextColumn = leaderCell.Column;
@@ -67,6 +80,8 @@ namespace SnakeGame.Models
                     case CellType.Food:
                         nextCell.CellType = CellType.Snake;
                         SnakeCells.Enqueue(nextCell);
+                        _generateFood?.Invoke();
+
                         break;
 
                     default:

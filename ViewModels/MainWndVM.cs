@@ -6,10 +6,12 @@ using System.Collections.Generic;
 using System.ComponentModel.Design.Serialization;
 using System.Data;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Input;
 
 namespace SnakeGame.ViewModels
 {
@@ -17,7 +19,6 @@ namespace SnakeGame.ViewModels
 
     {
 		private bool _continueGame;
-
 		public bool ContinueGame
 		{
 			get => _continueGame; 
@@ -25,25 +26,29 @@ namespace SnakeGame.ViewModels
 			{
 				_continueGame = value; 
 				RaisePropertyChanged(nameof(ContinueGame));
-
 				if (_continueGame) SnakeGo();
-
             }
 
 		}
 
 		public List<List<CellVM>> AllCells { get; } = new List<List<CellVM>>();	
-
 		public DelegateCommand StartStopCommand { get; }
 		private MoveDerection _currentMoveDerection = MoveDerection.Right;
 
+
+
 		private int _rowCount = 10;
 		private int _columnCount = 10;
+		private const int SPEED = 400;
+        private int _speed = SPEED;
 
-		private Snake _snake;
+        private Snake _snake;
+		private MainWindow _mainWindow;
+		private CellVM _lastFood;
 
-		public MainWndVM()
+		public MainWndVM(MainWindow mainWindow)
 		{
+			_mainWindow = mainWindow;
 			StartStopCommand = new DelegateCommand(()=> ContinueGame = !ContinueGame);
 
 			for (int row = 0; row < _rowCount; row++)
@@ -54,17 +59,21 @@ namespace SnakeGame.ViewModels
 					var cell = new CellVM(row, column);
 					rowList.Add(cell);
 				}
+
 				AllCells.Add(rowList);
 			}
 
-			_snake = new Snake(AllCells, AllCells[_rowCount / 2][_columnCount/2]);
+			_snake = new Snake(AllCells, AllCells[_rowCount / 2][_columnCount/2], CreateFood);
+			CreateFood();
 
-		}
+            _mainWindow.KeyDown += UserKeyDown;
+
+        }
 		private async Task SnakeGo()
 		{
 			while (ContinueGame)
 			{
-				await Task.Delay(300);
+				await Task.Delay(_speed);
 
 				try
 				{
@@ -75,10 +84,58 @@ namespace SnakeGame.ViewModels
 				{
 					ContinueGame = false;
 					MessageBox.Show(ex.Message);
+					_speed = SPEED;
+					_snake.Restart();
+					_lastFood.CellType = CellType.None;
+					CreateFood();
 				}
 			}
 		}
 
+		private void UserKeyDown(object sender, KeyEventArgs e)
+		{
+			switch(e.Key)
+			{
+				case Key.A:
+					if (_currentMoveDerection!=MoveDerection.Right)
+					_currentMoveDerection= MoveDerection.Left; 
+					break;
+
+				case Key.D:
+                    if (_currentMoveDerection != MoveDerection.Left)
+                        _currentMoveDerection = MoveDerection.Right;	
+					break;
+
+				case Key.W:
+                    if (_currentMoveDerection != MoveDerection.Bottom)
+                        _currentMoveDerection = MoveDerection.Top;	
+					break;
+
+					case Key.S:
+                    if (_currentMoveDerection != MoveDerection.Top)
+                        _currentMoveDerection = MoveDerection.Bottom;
+					break;
+
+				default:
+					break;
+			}
+		}
+
+		private void CreateFood()
+		{
+			var random = new Random();
+			int row = random.Next(0, _rowCount);
+			int column = random.Next(0, _columnCount);
+
+			_lastFood = AllCells[row][column];
+			if (_snake.SnakeCells.Contains(_lastFood))
+			{
+				CreateFood();
+			}
+			_lastFood.CellType = CellType.Food;
+			_speed = (int)(_speed * 0.95);
+
+		}
 	
     }
 }
